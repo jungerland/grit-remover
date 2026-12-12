@@ -140,7 +140,7 @@ Full reports, with results by scenario, a confidence-bar sweep, a guardrails-off
 6. **"Can't tell, it's one of these" is a good answer.** For truly ambiguous deposits, a shortlist with a reason beats a guess.
 7. **Start cheap, and escalate only when unsure.** See Improvements below.
 
-**Quality, cost, latency and user experience:** I traded some automation for safety (Decisions 3 and 4) and some model quality for cost (Decision 7). Latency, about 5 seconds per payment, doesn't matter here, because payments are matched in the background, not while someone waits.
+**Quality, cost, latency and user experience:** I traded some automation for safety (Decisions 3 and 4) and some model quality for cost (Decision 7). Latency, measured at 5.2 seconds per payment, matters little here. No one waits on screen for a deposit to be matched, and the alternative is a person matching it hours or days later.
 
 ## What failed, and what's unproven
 
