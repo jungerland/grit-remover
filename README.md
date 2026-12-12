@@ -12,26 +12,20 @@ Built as a working demo for a Senior PM, Invoicing role. The goal it answers com
 
 **Customer:** a small business owner who sends invoices, or their bookkeeper.
 
-**Customer problem:** for each unmatched payment, the business owner has to track down which invoice was paid, and may mistakenly chase a customer who already paid -- or overlook a customer who hasn't.
+**Customer problem:** for each unmatched payment, the business owner has to track down which invoice was paid. Until then, Mercury's automatic reminders may chase a customer who already paid, or the owner may overlook one who hasn't.
 
 **Customer value:** the owner can trust that most payments are automatically matched correctly, and only needs to check the few payments that the agent isn't sure about.
 
 **The assumption:** numerous unmatched payments add unnecessary work and uncertainty to invoicing, and that drives some customers to stop using it or to leave. If more payments match automatically, the owner has fewer payments to review and keeps control of the uncertain ones, so they'll stay. This project tests whether more payments can be matched safely. Whether that keeps customers needs Mercury's retention data. The assumption is wrong if customers whose payments match automatically don't stay longer than those who match by hand.
 
-## The problem
-
-Sending an invoice is half of getting paid. The other half is knowing which invoice a deposit belongs to.
+## Why payments go unmatched
 
 Mercury matches a payment automatically when it arrives on the customer's virtual account number for the exact amount. Everything else waits until someone notices and matches it by hand:
 
-- Wire fees, partials and overpayments, since a short or over payment doesn't reconcile.
+- Wire fees, partials and overpayments, because the amount doesn't match the invoice exactly.
 - Two open invoices for the same customer and amount.
 - One transfer that pays several invoices.
 - Payments sent to the main account number, which larger customers' payables teams may use.
-
-Until someone matches them, receivables are wrong and reminders may go to customers who already paid. To a small business owner, a payment that arrived but sits unmatched can feel like money they still don't have.
-
-The full case, with product decisions and what's next, is in the [memo](MEMO.md).
 
 ## Results
 
