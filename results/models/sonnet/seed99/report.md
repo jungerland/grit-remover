@@ -1,10 +1,10 @@
 # Eval results
 
-99 incoming payments against 177 open invoices across 30 customers. Synthetic data from `data/seed99/`. Model: `claude-sonnet-5-5` via cli. Policy threshold: 0.9.
+99 incoming payments against 177 open invoices across 30 customers. Synthetic data from `data/seed99/`. Model: `claude-sonnet-5-5` via cli. Confidence bar: 0.9.
 
 ## Headline
 
-| Matcher | Hands-off | Wrong auto-applies | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
+| Matcher | Handled automatically | Wrong automatic matches | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
 |---|---|---|---|---|---|---|---|
 | Status quo (all manual) | 0% | 0 | 99 | 0 | 0 | 0 | 5.0 h |
 | Built-in: virtual account + exact amount | 31% | 0 | 0 | 0 | 0 | 68 | 3.4 h |
@@ -12,11 +12,11 @@
 | Agent + policy | 72% | 0 | 28 | 19 | 9 | 0 | 0.2 h |
 
 - **Built-in** follows Mercury's API docs: a transfer to a customer's virtual account number is marked paid on an exact-amount match. Anything it doesn't match waits until someone finds it ("silently skipped").
-- **Hands-off**: handled correctly with no human touch (auto-applied, or correctly left alone because it wasn't an invoice payment).
-- **Wrong auto-applies**: money put on the wrong invoice without a human seeing it. The number that has to stay at zero.
-- **Human time** assumes 3 min to match a payment by hand, 0.25 min to confirm a correct suggestion, 1 min to pick from a shortlist, 20 min to unwind a wrong auto-apply. These are guesses to make the trade-off concrete, not measurements.
+- **Handled automatically**: resolved correctly with no human review (applied to the right invoice, or correctly left alone because it wasn't an invoice payment).
+- **Wrong automatic matches**: a payment applied to the wrong invoice with no human review. The number that has to stay at zero.
+- **Human time** assumes 3 min to match a payment by hand, 0.25 min to confirm a correct suggestion, 1 min to pick from a shortlist, 20 min to undo a wrong automatic match. These are guesses to make the trade-off concrete, not measurements.
 - Of the 72 payments a careful human would apply without hesitation, rules handle 76% and the agent handles 90%.
-- 47 of 99 payments were sent to a customer's virtual account number. That share is an assumption; real traffic decides how much built-in matching covers.
+- 47 of 99 payments were sent to a customer's virtual account number. That percentage is an assumption; real traffic decides how much built-in matching covers.
 
 ## By scenario
 
@@ -35,11 +35,11 @@
 | wire_fee | 8 | 6 | 0/8 auto | 0/8 auto, 8 review (good guess) | 4/8 auto, 4 review (good guess) |
 | not_invoice | 6 | 0 | 6/6 auto | 3/6 auto | 6/6 auto |
 
-## Threshold sweep (agent)
+## Confidence bar sweep (agent)
 
-Where to set the auto-apply bar is a product decision, not a model setting. Lower means more hands-off and more risk.
+Where to set the confidence bar is a product decision, not a model setting. Lower means more payments handled automatically, and more risk.
 
-| Threshold | Hands-off | Wrong auto-applies | Review queue | Human time | Without guardrails: hands-off / wrong |
+| Confidence bar | Handled automatically | Wrong automatic matches | Review queue | Human time | Without guardrails: handled automatically / wrong |
 |---|---|---|---|---|---|
 | 0.5 | 78% | 0 | 22 | 0.2 h | 91% / 2 |
 | 0.7 | 78% | 0 | 22 | 0.2 h | 89% / 0 |
@@ -49,13 +49,13 @@ Where to set the auto-apply bar is a product decision, not a model setting. Lowe
 | 0.95 | 53% | 0 | 47 | 0.3 h | 53% / 0 |
 | 0.98 | 20% | 0 | 79 | 0.4 h | 20% / 0 |
 
-"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in `policy.ts` (amounts reconcile, one customer, two independent signals, no partials or overpayments).
+"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in `policy.ts` (amounts add up to the cent, one customer, two independent signals, no partials or overpayments).
 
 ## Calibration
 
-Is the agent's confidence trustworthy? For each band, how often its proposed allocation (invoices and residual type) was exactly right.
+Is the agent's confidence trustworthy? For each band, how often its suggested match (invoices and residual type) was exactly right.
 
-| Confidence | Proposals | Exactly right |
+| Confidence | Suggested matches | Exactly right |
 |---|---|---|
 | < 0.70 | 4 | 50% |
 | 0.70 - 0.89 | 12 | 100% |

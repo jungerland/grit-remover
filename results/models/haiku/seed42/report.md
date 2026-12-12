@@ -1,10 +1,10 @@
 # Eval results
 
-99 incoming payments against 168 open invoices across 30 customers. Synthetic data from `data/`. Model: `claude-haiku-5-5` via cli. Policy threshold: 0.9.
+99 incoming payments against 168 open invoices across 30 customers. Synthetic data from `data/`. Model: `claude-haiku-5-5` via cli. Confidence bar: 0.9.
 
 ## Headline
 
-| Matcher | Hands-off | Wrong auto-applies | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
+| Matcher | Handled automatically | Wrong automatic matches | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
 |---|---|---|---|---|---|---|---|
 | Status quo (all manual) | 0% | 0 | 99 | 0 | 0 | 0 | 5.0 h |
 | Built-in: virtual account + exact amount | 40% | 0 | 0 | 0 | 0 | 59 | 3.0 h |
@@ -12,11 +12,11 @@
 | Agent + policy | 45% | 0 | 54 | 40 | 10 | 0 | 0.5 h |
 
 - **Built-in** follows Mercury's API docs: a transfer to a customer's virtual account number is marked paid on an exact-amount match. Anything it doesn't match waits until someone finds it ("silently skipped").
-- **Hands-off**: handled correctly with no human touch (auto-applied, or correctly left alone because it wasn't an invoice payment).
-- **Wrong auto-applies**: money put on the wrong invoice without a human seeing it. The number that has to stay at zero.
-- **Human time** assumes 3 min to match a payment by hand, 0.25 min to confirm a correct suggestion, 1 min to pick from a shortlist, 20 min to unwind a wrong auto-apply. These are guesses to make the trade-off concrete, not measurements.
+- **Handled automatically**: resolved correctly with no human review (applied to the right invoice, or correctly left alone because it wasn't an invoice payment).
+- **Wrong automatic matches**: a payment applied to the wrong invoice with no human review. The number that has to stay at zero.
+- **Human time** assumes 3 min to match a payment by hand, 0.25 min to confirm a correct suggestion, 1 min to pick from a shortlist, 20 min to undo a wrong automatic match. These are guesses to make the trade-off concrete, not measurements.
 - Of the 73 payments a careful human would apply without hesitation, rules handle 77% and the agent handles 56%.
-- 55 of 99 payments were sent to a customer's virtual account number. That share is an assumption; real traffic decides how much built-in matching covers.
+- 55 of 99 payments were sent to a customer's virtual account number. That percentage is an assumption; real traffic decides how much built-in matching covers.
 
 ## By scenario
 
@@ -35,11 +35,11 @@
 | wrong_reference | 4 | 3 | 3/4 auto | 0/4 auto, 4 review (good guess) | 0/4 auto, 4 review (shortlist) |
 | twin_amount | 4 | 4 | 0/4 auto | 3/4 auto | 2/4 auto, 1 review (good guess) |
 
-## Threshold sweep (agent)
+## Confidence bar sweep (agent)
 
-Where to set the auto-apply bar is a product decision, not a model setting. Lower means more hands-off and more risk.
+Where to set the confidence bar is a product decision, not a model setting. Lower means more payments handled automatically, and more risk.
 
-| Threshold | Hands-off | Wrong auto-applies | Review queue | Human time | Without guardrails: hands-off / wrong |
+| Confidence bar | Handled automatically | Wrong automatic matches | Review queue | Human time | Without guardrails: handled automatically / wrong |
 |---|---|---|---|---|---|
 | 0.5 | 76% | 0 | 24 | 0.4 h | 84% / 0 |
 | 0.7 | 76% | 0 | 24 | 0.4 h | 82% / 0 |
@@ -49,13 +49,13 @@ Where to set the auto-apply bar is a product decision, not a model setting. Lowe
 | 0.95 | 24% | 0 | 75 | 0.6 h | 24% / 0 |
 | 0.98 | 0% | 0 | 99 | 0.7 h | 0% / 0 |
 
-"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in `policy.ts` (amounts reconcile, one customer, two independent signals, no partials or overpayments).
+"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in `policy.ts` (amounts add up to the cent, one customer, two independent signals, no partials or overpayments).
 
 ## Calibration
 
-Is the agent's confidence trustworthy? For each band, how often its proposed allocation (invoices and residual type) was exactly right.
+Is the agent's confidence trustworthy? For each band, how often its suggested match (invoices and residual type) was exactly right.
 
-| Confidence | Proposals | Exactly right |
+| Confidence | Suggested matches | Exactly right |
 |---|---|---|
 | < 0.70 | 2 | 100% |
 | 0.70 - 0.89 | 35 | 100% |
@@ -64,10 +64,10 @@ Is the agent's confidence trustworthy? For each band, how often its proposed all
 
 ## Agent errors and near misses
 
-- **pay_009** (not_invoice, review_no_good_suggestion): expected no invoice, agent proposed unsure at 0.90. Agent: "This is a Stripe payout of $3,184.22, which is Stripe settling card payments it collected, often for many customers at once, so it can't be tied to one invoice. No open invoices, customers, invoice numbers, or matching amounts were found, so there's nothing to allocate it to. A person should check the Stripe payout report to see which charges make up this $3,184.22 and then match those charges to invoices." Policy: Matcher unsure.
-- **pay_012** (ambiguous, review_no_good_suggestion): expected inv_1105, agent proposed unsure at 0.10. Agent: "The $7,500 ACH credit has no memo, no payer name, and was sent to the main account, so nothing identifies who paid. Four open invoices from four different customers are each exactly $7,500, and none of the customers' known payer names appear in the bank feed, so there is no basis to pick one. Someone needs to check the ACH originator details with the bank before applying it." Policy: Matcher unsure.
-- **pay_029** (twin_amount, review_no_good_suggestion): expected inv_1168, agent proposed unsure at 0.40. Agent: "The payment is clearly from Northwind Robotics (cus_001), since it was sent to that customer's virtual account and the payer name matches. Two of that customer's open invoices are exactly $2,500 (INV-1168, due 2026-10-08, and INV-1006, due 2026-10-25), and the memo doesn't say which one it pays, so I can't pick one with confidence. INV-1168 is the older, overdue invoice, which a first-in-first-out rule would favor, but that is a guess and a reviewer should confirm before posting." Policy: Matcher unsure.
-- **pay_077** (ambiguous, review_no_good_suggestion): expected inv_1066, agent proposed unsure at 0.20. Agent: "Three open invoices from three different customers are each exactly $5,000, and nothing in the payment identifies which one this is: the memo is empty, the originator "ORIG CO NAME:PAYMENTS" is a generic name that matches no known payer, and the payment went to the main account. INV-1048 (Tidewater, $5,024.25) is $24.25 more than the payment, which is not a typical processing-fee amount, so it is a weaker fit; it does not resolve the choice among the three exact matches." Policy: Matcher unsure.
+- **pay_009** (not_invoice, review_no_good_suggestion): expected no invoice, agent suggested unsure at 0.90. Agent: "This is a Stripe payout of $3,184.22, which is Stripe settling card payments it collected, often for many customers at once, so it can't be tied to one invoice. No open invoices, customers, invoice numbers, or matching amounts were found, so there's nothing to allocate it to. A person should check the Stripe payout report to see which charges make up this $3,184.22 and then match those charges to invoices." Policy: Matcher unsure.
+- **pay_012** (ambiguous, review_no_good_suggestion): expected inv_1105, agent suggested unsure at 0.10. Agent: "The $7,500 ACH credit has no memo, no payer name, and was sent to the main account, so nothing identifies who paid. Four open invoices from four different customers are each exactly $7,500, and none of the customers' known payer names appear in the bank feed, so there is no basis to pick one. Someone needs to check the ACH originator details with the bank before applying it." Policy: Matcher unsure.
+- **pay_029** (twin_amount, review_no_good_suggestion): expected inv_1168, agent suggested unsure at 0.40. Agent: "The payment is clearly from Northwind Robotics (cus_001), since it was sent to that customer's virtual account and the payer name matches. Two of that customer's open invoices are exactly $2,500 (INV-1168, due 2026-10-08, and INV-1006, due 2026-10-25), and the memo doesn't say which one it pays, so I can't pick one with confidence. INV-1168 is the older, overdue invoice, which a first-in-first-out rule would favor, but that is a guess and a reviewer should confirm before posting." Policy: Matcher unsure.
+- **pay_077** (ambiguous, review_no_good_suggestion): expected inv_1066, agent suggested unsure at 0.20. Agent: "Three open invoices from three different customers are each exactly $5,000, and nothing in the payment identifies which one this is: the memo is empty, the originator "ORIG CO NAME:PAYMENTS" is a generic name that matches no known payer, and the payment went to the main account. INV-1048 (Tidewater, $5,024.25) is $24.25 more than the payment, which is not a typical processing-fee amount, so it is a weaker fit; it does not resolve the choice among the three exact matches." Policy: Matcher unsure.
 
 ## Cost and latency
 

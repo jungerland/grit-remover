@@ -1,10 +1,10 @@
 # Eval results
 
-99 incoming payments against 165 open invoices across 30 customers. Synthetic data from `data/seed7/`. Model: `claude-haiku-5-5` via cli. Policy threshold: 0.9.
+99 incoming payments against 165 open invoices across 30 customers. Synthetic data from `data/seed7/`. Model: `claude-haiku-5-5` via cli. Confidence bar: 0.9.
 
 ## Headline
 
-| Matcher | Hands-off | Wrong auto-applies | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
+| Matcher | Handled automatically | Wrong automatic matches | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
 |---|---|---|---|---|---|---|---|
 | Status quo (all manual) | 0% | 0 | 99 | 0 | 0 | 0 | 5.0 h |
 | Built-in: virtual account + exact amount | 34% | 0 | 0 | 0 | 0 | 65 | 3.3 h |
@@ -12,11 +12,11 @@
 | Agent + policy | 43% | 0 | 56 | 45 | 9 | 0 | 0.4 h |
 
 - **Built-in** follows Mercury's API docs: a transfer to a customer's virtual account number is marked paid on an exact-amount match. Anything it doesn't match waits until someone finds it ("silently skipped").
-- **Hands-off**: handled correctly with no human touch (auto-applied, or correctly left alone because it wasn't an invoice payment).
-- **Wrong auto-applies**: money put on the wrong invoice without a human seeing it. The number that has to stay at zero.
-- **Human time** assumes 3 min to match a payment by hand, 0.25 min to confirm a correct suggestion, 1 min to pick from a shortlist, 20 min to unwind a wrong auto-apply. These are guesses to make the trade-off concrete, not measurements.
+- **Handled automatically**: resolved correctly with no human review (applied to the right invoice, or correctly left alone because it wasn't an invoice payment).
+- **Wrong automatic matches**: a payment applied to the wrong invoice with no human review. The number that has to stay at zero.
+- **Human time** assumes 3 min to match a payment by hand, 0.25 min to confirm a correct suggestion, 1 min to pick from a shortlist, 20 min to undo a wrong automatic match. These are guesses to make the trade-off concrete, not measurements.
 - Of the 73 payments a careful human would apply without hesitation, rules handle 77% and the agent handles 53%.
-- 52 of 99 payments were sent to a customer's virtual account number. That share is an assumption; real traffic decides how much built-in matching covers.
+- 52 of 99 payments were sent to a customer's virtual account number. That percentage is an assumption; real traffic decides how much built-in matching covers.
 
 ## By scenario
 
@@ -35,11 +35,11 @@
 | overpayment | 4 | 3 | 0/4 auto | 0/4 auto, 4 review (good guess) | 0/4 auto, 2 review (good guess), 2 review (shortlist) |
 | multi_invoice | 9 | 6 | 0/9 auto | 0/9 auto | 4/9 auto, 5 review (good guess) |
 
-## Threshold sweep (agent)
+## Confidence bar sweep (agent)
 
-Where to set the auto-apply bar is a product decision, not a model setting. Lower means more hands-off and more risk.
+Where to set the confidence bar is a product decision, not a model setting. Lower means more payments handled automatically, and more risk.
 
-| Threshold | Hands-off | Wrong auto-applies | Review queue | Human time | Without guardrails: hands-off / wrong |
+| Confidence bar | Handled automatically | Wrong automatic matches | Review queue | Human time | Without guardrails: handled automatically / wrong |
 |---|---|---|---|---|---|
 | 0.5 | 79% | 0 | 21 | 0.3 h | 86% / 1 |
 | 0.7 | 79% | 0 | 21 | 0.3 h | 85% / 0 |
@@ -49,13 +49,13 @@ Where to set the auto-apply bar is a product decision, not a model setting. Lowe
 | 0.95 | 14% | 0 | 85 | 0.6 h | 14% / 0 |
 | 0.98 | 0% | 0 | 99 | 0.6 h | 0% / 0 |
 
-"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in `policy.ts` (amounts reconcile, one customer, two independent signals, no partials or overpayments).
+"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in `policy.ts` (amounts add up to the cent, one customer, two independent signals, no partials or overpayments).
 
 ## Calibration
 
-Is the agent's confidence trustworthy? For each band, how often its proposed allocation (invoices and residual type) was exactly right.
+Is the agent's confidence trustworthy? For each band, how often its suggested match (invoices and residual type) was exactly right.
 
-| Confidence | Proposals | Exactly right |
+| Confidence | Suggested matches | Exactly right |
 |---|---|---|
 | < 0.70 | 2 | 50% |
 | 0.70 - 0.89 | 41 | 100% |
@@ -64,8 +64,8 @@ Is the agent's confidence trustworthy? For each band, how often its proposed all
 
 ## Agent errors and near misses
 
-- **pay_022** (ambiguous, review_no_good_suggestion): expected inv_1096, agent proposed unsure at 0.10. Agent: "The $7,500.00 ACH came from "ONLINE TRANSFER" with an empty memo and no payer-name match, so nothing identifies who sent it. Eleven open invoices across nine customers are exactly $7,500.00, so the amount alone cannot pick one." Policy: Matcher unsure.
-- **pay_028** (ambiguous, review_no_good_suggestion): expected inv_1135, agent proposed unsure at 0.05. Agent: "The $7,500 ACH has no invoice number in the memo, the sender is only "ONLINE TRANSFER," and no payer name matches any customer's known payment sources. Eleven open invoices are exactly $7,500, so the amount alone cannot identify which one, and a wrong guess would post money to the wrong customer." Policy: Matcher unsure.
+- **pay_022** (ambiguous, review_no_good_suggestion): expected inv_1096, agent suggested unsure at 0.10. Agent: "The $7,500.00 ACH came from "ONLINE TRANSFER" with an empty memo and no payer-name match, so nothing identifies who sent it. Eleven open invoices across nine customers are exactly $7,500.00, so the amount alone cannot pick one." Policy: Matcher unsure.
+- **pay_028** (ambiguous, review_no_good_suggestion): expected inv_1135, agent suggested unsure at 0.05. Agent: "The $7,500 ACH has no invoice number in the memo, the sender is only "ONLINE TRANSFER," and no payer name matches any customer's known payment sources. Eleven open invoices are exactly $7,500, so the amount alone cannot identify which one, and a wrong guess would post money to the wrong customer." Policy: Matcher unsure.
 
 ## Cost and latency
 
