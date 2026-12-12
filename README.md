@@ -8,6 +8,16 @@ Built as a working demo for a Senior PM, Invoicing role. The goal it answers com
 
 **Product memo:** [MEMO.md](MEMO.md)
 
+## Who it's for
+
+**Customer:** a small business owner who sends invoices.
+
+**Customer problem:** money has arrived, but the owner can't tell which invoices it paid.
+
+**Customer value:** the owner knows which invoices are paid without matching payments by hand, and only checks the few the agent isn't sure about.
+
+**The assumption:** unmatched payments make invoicing feel like work, and that pushes some customers to stop using it or to leave. If more payments match automatically, and the owner stays in control of anything uncertain, they'll stay. This project tests whether more payments can be matched safely. Whether that keeps customers needs Mercury's retention data. The assumption is wrong if customers whose payments match automatically don't stay longer than those who match by hand.
+
 ## The problem
 
 Sending an invoice is half of getting paid. The other half is knowing which invoice a deposit belongs to.
