@@ -1,6 +1,6 @@
 # Grit Remover: An unapplied cash resolver agent
 
-An agent prototype that matches the incoming payments Mercury's built-in matching leaves behind: the grit in the system. It applies the matches it can prove and gives a person a short, explained queue for everything else.
+An agent prototype that matches the incoming payments Mercury's built-in matching leaves behind: the grit in the system. The agent applies the matches it can prove and gives a person a short, explained queue for everything else.
 
 Built as a working demo for a Senior PM, Invoicing role. The goal it answers comes from the job posting: incoming payments should "match themselves to the right invoice without anyone lifting a finger," using AI "without chasing hype."
 
@@ -8,21 +8,21 @@ Built as a working demo for a Senior PM, Invoicing role. The goal it answers com
 
 **Product memo:** [MEMO.md](MEMO.md)
 
-## Who it's for
+## Who cares?
 
-**Customer:** a small business owner who sends invoices.
+**Customer:** a small business owner who sends invoices, or their bookkeeper.
 
-**Customer problem:** money has arrived, but the owner can't tell which invoices it paid.
+**Customer problem:** for each unmatched payment, the business owner has to track down which invoice was paid, and may mistakenly chase a customer who already paid -- or overlook a customer who hasn't.
 
-**Customer value:** the owner knows which invoices are paid without matching payments by hand, and only checks the few the agent isn't sure about.
+**Customer value:** the owner can trust that most payments are automatically matched correctly, and only needs to check the few payments that the agent isn't sure about.
 
-**The assumption:** unmatched payments make invoicing feel like work, and that pushes some customers to stop using it or to leave. If more payments match automatically, and the owner stays in control of anything uncertain, they'll stay. This project tests whether more payments can be matched safely. Whether that keeps customers needs Mercury's retention data. The assumption is wrong if customers whose payments match automatically don't stay longer than those who match by hand.
+**The assumption:** numerous unmatched payments add unnecessary work and uncertainty to invoicing, and that drives some customers to stop using it or to leave. If more payments match automatically, the owner has fewer payments to review and keeps control of the uncertain ones, so they'll stay. This project tests whether more payments can be matched safely. Whether that keeps customers needs Mercury's retention data. The assumption is wrong if customers whose payments match automatically don't stay longer than those who match by hand.
 
 ## The problem
 
 Sending an invoice is half of getting paid. The other half is knowing which invoice a deposit belongs to.
 
-Mercury matches a payment automatically when it arrives on the customer's virtual account number for the exact amount. Everything else waits for a person:
+Mercury matches a payment automatically when it arrives on the customer's virtual account number for the exact amount. Everything else waits until someone notices and matches it by hand:
 
 - Wire fees, partials and overpayments, since a short or over payment doesn't reconcile.
 - Two open invoices for the same customer and amount.
