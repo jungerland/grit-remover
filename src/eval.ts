@@ -192,11 +192,11 @@ function tokenLine(): string {
 
 const report = `# Eval results
 
-${payments.length} incoming payments against ${invoices.length} open invoices across ${customers.length} customers. Synthetic data from \`${DATA}/\`. Model: \`${MODEL}\` via ${backend()}. Policy threshold: ${DEFAULT_THRESHOLD}.
+${payments.length} incoming payments against ${invoices.length} open invoices across ${customers.length} customers. Synthetic data from \`${DATA}/\`. Model: \`${MODEL}\` via ${backend()}. Confidence bar: ${DEFAULT_THRESHOLD}.
 
 ## Headline
 
-| Matcher | Hands-off | Wrong auto-applies | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
+| Matcher | Handled automatically | Wrong automatic matches | Review queue | ...correct suggestion | ...correct shortlist | Silently skipped | Human time |
 |---|---|---|---|---|---|---|---|
 | Status quo (all manual) | 0% | 0 | ${payments.length} | 0 | 0 | 0 | ${hrs(payments.length * MANUAL_MINUTES)} |
 ${row("Built-in: virtual account + exact amount", builtinScore)}
@@ -204,11 +204,11 @@ ${row("Rules baseline", rulesScore)}
 ${RULES_ONLY ? "" : row("Agent + policy", agentScore)}
 
 - **Built-in** follows Mercury's API docs: a transfer to a customer's virtual account number is marked paid on an exact-amount match. Anything it doesn't match waits until someone finds it ("silently skipped").
-- **Hands-off**: handled correctly with no human touch (auto-applied, or correctly left alone because it wasn't an invoice payment).
-- **Wrong auto-applies**: money put on the wrong invoice without a human seeing it. The number that has to stay at zero.
-- **Human time** assumes ${MANUAL_MINUTES} min to match a payment by hand, ${MINUTES.review_good_suggestion} min to confirm a correct suggestion, ${MINUTES.review_shortlist} min to pick from a shortlist, ${MINUTES.wrong_auto} min to unwind a wrong auto-apply. These are guesses to make the trade-off concrete, not measurements.
+- **Handled automatically**: resolved correctly with no human review (applied to the right invoice, or correctly left alone because it wasn't an invoice payment).
+- **Wrong automatic matches**: a payment applied to the wrong invoice with no human review. The number that has to stay at zero.
+- **Human time** assumes ${MANUAL_MINUTES} min to match a payment by hand, ${MINUTES.review_good_suggestion} min to confirm a correct suggestion, ${MINUTES.review_shortlist} min to pick from a shortlist, ${MINUTES.wrong_auto} min to undo a wrong automatic match. These are guesses to make the trade-off concrete, not measurements.
 ${RULES_ONLY ? "" : `- Of the ${payments.filter((p) => truth.get(p.id)!.ideal === "auto").length} payments a careful human would apply without hesitation, rules handle ${pct(rulesScore.idealAutoCoverage)} and the agent handles ${pct(agentScore.idealAutoCoverage)}.`}
-- ${payments.filter((p) => p.virtual_account).length} of ${payments.length} payments were sent to a customer's virtual account number. That share is an assumption; real traffic decides how much built-in matching covers.
+- ${payments.filter((p) => p.virtual_account).length} of ${payments.length} payments were sent to a customer's virtual account number. That percentage is an assumption; real traffic decides how much built-in matching covers.
 
 ## By scenario
 
@@ -216,21 +216,21 @@ ${RULES_ONLY ? "" : `- Of the ${payments.filter((p) => truth.get(p.id)!.ideal ==
 |---|---|---|---|---|---|
 ${scenarios.map((sc) => `| ${sc} | ${payments.filter((p) => truth.get(p.id)!.scenario === sc).length} | ${payments.filter((p) => truth.get(p.id)!.scenario === sc && p.virtual_account).length} | ${byScenario(builtinActions, sc)} | ${byScenario(rulesActions, sc)} | ${RULES_ONLY ? "-" : byScenario(agentActions, sc)} |`).join("\n")}
 
-${RULES_ONLY ? "" : `## Threshold sweep (agent)
+${RULES_ONLY ? "" : `## Confidence bar sweep (agent)
 
-Where to set the auto-apply bar is a product decision, not a model setting. Lower means more hands-off and more risk.
+Where to set the confidence bar is a product decision, not a model setting. Lower means more payments handled automatically, and more risk.
 
-| Threshold | Hands-off | Wrong auto-applies | Review queue | Human time | Without guardrails: hands-off / wrong |
+| Confidence bar | Handled automatically | Wrong automatic matches | Review queue | Human time | Without guardrails: handled automatically / wrong |
 |---|---|---|---|---|---|
 ${sweep.map(({ th, s, naive }) => `| ${th} | ${pct(s.autoRate)} | ${s.counts.wrong_auto} | ${s.counts.review_good_suggestion + s.counts.review_shortlist + s.counts.review_no_good_suggestion} | ${hrs(s.minutes)} | ${pct(naive.autoRate)} / ${naive.counts.wrong_auto} |`).join("\n")}
 
-"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in \`policy.ts\` (amounts reconcile, one customer, two independent signals, no partials or overpayments).
+"Without guardrails" trusts the model's decision whenever its confidence clears the bar, skipping the code checks in \`policy.ts\` (amounts add up to the cent, one customer, two independent signals, no partials or overpayments).
 
 ## Calibration
 
-Is the agent's confidence trustworthy? For each band, how often its proposed allocation (invoices and residual type) was exactly right.
+Is the agent's confidence trustworthy? For each band, how often its suggested match (invoices and residual type) was exactly right.
 
-| Confidence | Proposals | Exactly right |
+| Confidence | Suggested matches | Exactly right |
 |---|---|---|
 ${calibration().map((b) => `| ${b.label} | ${b.n} | ${b.n ? pct(b.right / b.n) : "-"} |`).join("\n")}
 
@@ -240,7 +240,7 @@ ${agentActions
   .filter((a) => ["wrong_auto", "skipped", "review_no_good_suggestion"].includes(outcome(a, truth.get(a.payment_id)!)))
   .map((a) => {
     const t = truth.get(a.payment_id)!;
-    return `- **${a.payment_id}** (${t.scenario}, ${outcome(a, truth.get(a.payment_id)!)}): expected ${truthSet(t) || "no invoice"}, agent proposed ${idSet(a.proposal) || a.proposal.decision} at ${a.proposal.confidence.toFixed(2)}. Agent: "${a.proposal.reasoning}" Policy: ${a.why}`;
+    return `- **${a.payment_id}** (${t.scenario}, ${outcome(a, truth.get(a.payment_id)!)}): expected ${truthSet(t) || "no invoice"}, agent suggested ${idSet(a.proposal) || a.proposal.decision} at ${a.proposal.confidence.toFixed(2)}. Agent: "${a.proposal.reasoning}" Policy: ${a.why}`;
   })
   .join("\n") || "None."}
 
